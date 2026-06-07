@@ -190,8 +190,7 @@ def chart(fig):
 # ══════════════════════════════════════════
 # SECTION 1 — PREDICT
 # ══════════════════════════════════════════
-st.markdown('<div class="section-divider"><span class="sdlbl">🔥 Predict</span><div class="sdline"></div></div>', unsafe_allow_html=True)
-st.markdown('<a name="predict"></a>', unsafe_allow_html=True)
+st.markdown('<div id="predict" class="section-divider"><span class="sdlbl">🔥 Predict</span><div class="sdline"></div></div>', unsafe_allow_html=True)
 
 st.markdown('<div class="card"><p class="lbl">Input Parameters</p><p class="ttl">Enter Fire Details</p><div class="note">⚠️ <strong>Tip:</strong> Use realistic coordinates &amp; months for your state — unrealistic values = inaccurate predictions.</div></div>', unsafe_allow_html=True)
 
@@ -246,8 +245,7 @@ if go:
 # ══════════════════════════════════════════
 # SECTION 2 — DATA INSIGHTS
 # ══════════════════════════════════════════
-st.markdown('<div class="section-divider"><span class="sdlbl">📊 Data Insights</span><div class="sdline"></div></div>', unsafe_allow_html=True)
-st.markdown('<a name="insights"></a>', unsafe_allow_html=True)
+st.markdown('<div id="insights" class="section-divider"><span class="sdlbl">📊 Data Insights</span><div class="sdline"></div></div>', unsafe_allow_html=True)
 
 c1, c2 = st.columns(2)
 with c1:
@@ -272,8 +270,7 @@ st.plotly_chart(chart(fig), use_container_width=True)
 # ══════════════════════════════════════════
 # SECTION 3 — MODEL PERFORMANCE
 # ══════════════════════════════════════════
-st.markdown('<div class="section-divider"><span class="sdlbl">🤖 Model Performance</span><div class="sdline"></div></div>', unsafe_allow_html=True)
-st.markdown('<a name="models"></a>', unsafe_allow_html=True)
+st.markdown('<div id="models" class="section-divider"><span class="sdlbl">🤖 Model Performance</span><div class="sdline"></div></div>', unsafe_allow_html=True)
 
 fig = px.bar(x=["Logistic Reg.","Decision Tree","Random Forest"], y=[40.3, 60.7, 72.1],
              labels={'x':'','y':'Accuracy %'}, title='Classification Accuracy Comparison',
@@ -299,8 +296,7 @@ st.warning("⚠️ **On accuracy:** A naive model guessing 'Tier 0' every time w
 # ══════════════════════════════════════════
 # SECTION 4 — ABOUT
 # ══════════════════════════════════════════
-st.markdown('<div class="section-divider"><span class="sdlbl">📖 About</span><div class="sdline"></div></div>', unsafe_allow_html=True)
-st.markdown('<a name="about"></a>', unsafe_allow_html=True)
+st.markdown('<div id="about" class="section-divider"><span class="sdlbl">📖 About</span><div class="sdline"></div></div>', unsafe_allow_html=True)
 
 st.markdown("""<div class="card">
 <p class="lbl">Project</p><p class="ttl">About FireCast</p>
