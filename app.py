@@ -1,9 +1,10 @@
 import streamlit as st
 import pandas as pd
-import joblib, math, os
+import joblib
+import math
+import os
 from pathlib import Path
 import plotly.express as px
-from huggingface_hub import hf_hub_download
 
 st.set_page_config(page_title="FireCast", page_icon="🔥", layout="wide", initial_sidebar_state="expanded")
 
@@ -124,33 +125,39 @@ with st.sidebar:
     st.markdown("- [🤖 Model Performance](#models)")
     st.markdown("- [📖 About](#about)")
 
-HF_REPO = "husencode/FireCast-models"  # ← replace with your HF username
-MODEL_FILES = [
-    "rf_classifier_23M.pkl",
-    "rf_regressor_23M.pkl",
-    "state_encoder_23M.pkl",
-    "cause_encoder_23M.pkl",
-]
-
+# Simple function to load local models step by step
 @st.cache_resource
 def load_models():
-    os.makedirs("models", exist_ok=True)
+    modelPath = Path('./models')
+    
+    # Ensure the directory exists just in case
+    if not modelPath.exists():
+        os.makedirs(modelPath)
+        
+    # Set up HuggingFace download details
+    import huggingface_hub
+    repoName = "husencode/FireCast-models"
+    
     try:
-        for fname in MODEL_FILES:
-            local = Path("models") / fname
-            if not local.exists():
-                hf_hub_download(repo_id=HF_REPO, filename=fname,
-                                local_dir="models", repo_type="model")
-        return (
-            joblib.load("models/rf_classifier_23M.pkl"),
-            joblib.load("models/rf_regressor_23M.pkl"),
-            joblib.load("models/state_encoder_23M.pkl"),
-            joblib.load("models/cause_encoder_23M.pkl"),
-        )
-    except Exception as e:
-        st.error(f"🚨 Failed to load models: {e}")
+        # Download files from HuggingFace if they don't exist locally
+        if not os.path.exists('./models/rf_classifier_23M.pkl'):
+            huggingface_hub.hf_hub_download(repo_id=repoName, filename="rf_classifier_23M.pkl", local_dir="models", repo_type="model")
+            huggingface_hub.hf_hub_download(repo_id=repoName, filename="rf_regressor_23M.pkl", local_dir="models", repo_type="model")
+            huggingface_hub.hf_hub_download(repo_id=repoName, filename="state_encoder_23M.pkl", local_dir="models", repo_type="model")
+            huggingface_hub.hf_hub_download(repo_id=repoName, filename="cause_encoder_23M.pkl", local_dir="models", repo_type="model")
+
+        # Load the models into memory
+        classModel = joblib.load(modelPath / 'rf_classifier_23M.pkl')
+        regModel = joblib.load(modelPath / 'rf_regressor_23M.pkl')
+        stateEncoder = joblib.load(modelPath / 'state_encoder_23M.pkl')
+        causeEncoder = joblib.load(modelPath / 'cause_encoder_23M.pkl')
+        
+        return classModel, regModel, stateEncoder, causeEncoder
+    except Exception as error:
+        st.error("🚨 Failed to load models. Please run the Jupyter Notebook first!")
         return None, None, None, None
 
+# Load the models when app starts
 with st.spinner("Loading models..."):
     clf, reg, st_enc, ca_enc = load_models()
 
@@ -173,7 +180,13 @@ CAUSE_MAP = {
     'Smoking':           'Smoking',
     'Structure':         'Other causes',
 }
-CAUSES = list(CAUSE_MAP.keys())
+causeList = [
+        'Arson/incendiarism', 'Debris and open burning', 'Equipment and vehicle use', 
+        'Firearms and explosives use', 'Fireworks', 'Missing data/not specified/undetermined', 
+        'Misuse of fire by a minor', 'Natural', 'Other causes', 
+        'Power generation/transmission/distribution', 'Railroad operations and maintenance', 
+        'Recreation and ceremony', 'Smoking'
+    ]
 
 def chart(fig):
     fig.update_layout(
@@ -197,7 +210,7 @@ st.markdown('<div class="card"><p class="lbl">Input Parameters</p><p class="ttl"
 c1, c2, c3 = st.columns(3)
 with c1:
     state = st.selectbox("State", STATES, index=STATES.index('CA'))
-    cause = st.selectbox("Cause", CAUSES, index=CAUSES.index('Lightning'))
+    cause = st.selectbox("Cause", causeList, index=causeList.index('Natural'))
 with c2:
     year  = st.number_input("Year", 1990, 2050, 2024)
     month = st.number_input("Month", 1, 12, 8, help="1=Jan … 12=Dec")
@@ -213,20 +226,45 @@ with bc:
     go = st.button("🚀 Predict Severity", type="primary", use_container_width=True, disabled=(clf is None))
 
 if go:
-    sc = st_enc.transform([state])[0] if state in st_enc.classes_ else 0
-    actual_cause = CAUSE_MAP.get(cause, cause)
-    cc = ca_enc.transform([actual_cause])[0] if actual_cause in ca_enc.classes_ else 0
-    X  = pd.DataFrame([[year, month, lat, lon, sc, cc]],
-                      columns=['FIRE_YEAR','Month','LATITUDE','LONGITUDE','State_Code','Cause_Code'])
-    acres = math.expm1(reg.predict(X)[0])
-    tier  = clf.predict(X)[0]
+    # safely encode the state using simple if/else
+    if state in st_enc.classes_:
+        sc = st_enc.transform([state])[0]
+    else:
+        sc = 0
+        
+    # safely encode the cause using simple if/else
+    actual_cause = cause
+    if actual_cause in ca_enc.classes_:
+        cc = ca_enc.transform([actual_cause])[0]
+    else:
+        cc = 0
+        
+    # prepare the dataframe step by step
+    inputRow = [year, month, lat, lon, sc, cc]
+    columnNames = ['FIRE_YEAR', 'Month', 'LATITUDE', 'LONGITUDE', 'State_Code', 'Cause_Code']
+    X = pd.DataFrame([inputRow], columns=columnNames)
+    
+    # get regression prediction
+    predictedLog = reg.predict(X)[0]
+    acres = math.expm1(predictedLog)
+    
+    # get classification prediction
+    tier = clf.predict(X)[0]
 
-    tiers = {
-            0: ("Tier 0 · Local Response",   "< 100 acres",     "t0"),
-            1: ("Tier 1 · State Response",   "100 – 999 acres", "t1"),
-            2: ("Tier 2 · Federal Response", "1,000+ acres",    "t2"),
-        }
-    label, size, cls = tiers.get(tier, tiers[0])
+    # map tier to simple outputs
+    if tier == 0:
+        label = "Tier 0 · Local Response"
+        size = "< 100 acres"
+        cls = "t0"
+    elif tier == 1:
+        label = "Tier 1 · State Response"
+        size = "100 - 999 acres"
+        cls = "t1"
+    else:
+        label = "Tier 2 · Federal Response"
+        size = "1,000+ acres"
+        cls = "t2"
+        
     st.markdown(f"""
 <div style="display:flex; gap:16px; margin-top:1rem;">
   <div class="result-card" style="flex:1;">
@@ -249,15 +287,15 @@ st.markdown('<div id="insights" class="section-divider"><span class="sdlbl">📊
 
 c1, c2 = st.columns(2)
 with c1:
-    fig = px.bar(x=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
-                 y=[98,110,148,178,210,175,245,240,165,142,115,98],
-                 labels={'x':'','y':'Fires (K)'}, color_discrete_sequence=['#ea580c'], title='Fires by Month')
+    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+    fireCounts = [109683, 185132, 286343, 283720, 203235, 209285, 297372, 243044, 168689, 125525, 122319, 69219]
+    fig = px.bar(x=months, y=fireCounts, labels={'x':'','y':'Fires'}, title='Fires by Month', color_discrete_sequence=['#ea580c'])
     fig.update_traces(marker_line_width=0)
     st.plotly_chart(chart(fig), use_container_width=True)
 with c2:
-    fig = px.pie(names=['Lightning','Debris Burning','Arson','Equipment','Campfire'],
-                 values=[35.8,25.1,15.3,10.2,5.5], hole=0.55, title='Top Fire Causes',
-                 color_discrete_sequence=['#ea580c','#f97316','#fb923c','#fdba74','#fed7aa'])
+    causeNames = ['Missing Data', 'Debris Burning', 'Natural', 'Arson', 'Equipment']
+    causeVals = [597933, 535851, 327319, 320814, 190319]
+    fig = px.pie(names=causeNames, values=causeVals, hole=0.55, title='Top Fire Causes', color_discrete_sequence=['#ea580c','#f97316','#fb923c','#fdba74','#fed7aa'])
     fig.update_traces(textinfo='none', hovertemplate='%{label}: %{percent}')
     st.plotly_chart(chart(fig), use_container_width=True)
 
@@ -272,7 +310,7 @@ st.plotly_chart(chart(fig), use_container_width=True)
 # ══════════════════════════════════════════
 st.markdown('<div id="models" class="section-divider"><span class="sdlbl">🤖 Model Performance</span><div class="sdline"></div></div>', unsafe_allow_html=True)
 
-fig = px.bar(x=["Logistic Reg.","Decision Tree","Random Forest"], y=[40.3, 60.7, 72.1],
+fig = px.bar(x=["Logistic Reg.","Decision Tree","Random Forest"], y=[97.1, 96.9, 97.2],
              labels={'x':'','y':'Accuracy %'}, title='Classification Accuracy Comparison',
              color_discrete_sequence=['#475569','#f59e0b','#ea580c'])
 fig.update_layout(showlegend=False); fig.update_traces(marker_line_width=0)
@@ -287,11 +325,11 @@ with c1:
 with c2:
     st.markdown('<div class="card"><p class="sub" style="margin-top:0">🏷️ Classification Results</p><p style="color:#64748b;font-size:0.82rem;margin:0 0 10px">Predicting severity Tier — 0 = Local, 1 = State, 2 = Federal</p></div>', unsafe_allow_html=True)
     st.dataframe(pd.DataFrame({"Model":["Logistic Reg.","Decision Tree","Random Forest"],
-                                "Accuracy":["40.3%","60.7%","72.1%"], "F1 Macro":[0.234,0.482,0.590]}),
+                                "Accuracy":["97.1%","96.9%","97.2%"], "F1 Macro":[0.234,0.482,0.590]}),
                  hide_index=True, use_container_width=True)
 
 st.info("💡 **Why Random Forest?** It captures non-linear relationships between coordinates, time, and fire severity far better than linear models.")
-st.warning("⚠️ **On accuracy:** A naive model guessing 'Tier 0' every time would score ~90% — but catch zero severe fires. Our RF's higher F1 Macro proves it genuinely detects dangerous Tier 1 & 2 events.")
+st.warning("⚠️ **On accuracy:** A naive model guessing 'Tier 0' every time would score ~97% — but catch zero severe fires! Our RF's higher F1 Macro proves it genuinely detects dangerous Tier 1 & 2 events.")
 
 # ══════════════════════════════════════════
 # SECTION 4 — ABOUT
