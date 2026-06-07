@@ -1,0 +1,41 @@
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Models
+models/
+*.pkl
+*.h5
+*.joblib
+
+# Data files (Very large)
+*.csv
+*.sqlite
+Data/
+Fire data/
+Fire_data/
+Fire_data1/
+firecast_processed/
+
+# Jupyter Notebooks
+.ipynb_checkpoints
+*.ipynb
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDEs
+.idea/
+.vscode/
+
+# Ignore everything else you might not want to commit
+Copys/
+Untitled Folder/
+*.png
