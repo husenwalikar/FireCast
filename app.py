@@ -12,7 +12,8 @@ st.markdown("""
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 *, html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-#MainMenu, header, footer { visibility: hidden; }
+#MainMenu, footer { visibility: hidden; }
+header { background: transparent !important; }
 .block-container { padding-top: 0.8rem !important; padding-bottom: 2rem !important; }
 .stApp { background: #0b0f19; }
 
