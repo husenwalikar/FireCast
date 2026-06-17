@@ -331,6 +331,15 @@ with c2:
 st.info("💡 **Why Random Forest?** It captures non-linear relationships between coordinates, time, and fire severity far better than linear models.")
 st.warning("⚠️ **On accuracy:** A naive model guessing 'Tier 0' every time would score ~97% — but catch zero severe fires! Our RF's higher F1 Macro proves it genuinely detects dangerous Tier 1 & 2 events.")
 
+st.markdown('<div class="card" style="margin-top: 1rem;"><p class="sub" style="margin-top:0">🔍 Confusion Matrix (Random Forest)</p><p style="color:#64748b;font-size:0.82rem;margin:0 0 10px">Visualizing how the model predicts vs actual severity. You can clearly see the massive class imbalance of Tier 0 fires.</p></div>', unsafe_allow_html=True)
+
+cm = [[447266, 50, 43], [10297, 28, 27], [2904, 25, 74]]
+fig_cm = px.imshow(cm, text_auto=True, color_continuous_scale='Oranges',
+                    labels=dict(x="Predicted Tier", y="Actual Tier"),
+                    x=['Tier 0', 'Tier 1', 'Tier 2'],
+                    y=['Tier 0', 'Tier 1', 'Tier 2'])
+st.plotly_chart(chart(fig_cm), use_container_width=True)
+
 # ══════════════════════════════════════════
 # SECTION 4 — ABOUT
 # ══════════════════════════════════════════
