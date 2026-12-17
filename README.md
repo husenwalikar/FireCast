@@ -1,9 +1,6 @@
 # 🔥 FireCast — Predicting Wildfire Severity Using Machine Learning
 
-**Student:** Husensab Walikar | **SRN:** PES1PG25CA281  
-**Domain:** Environment & Climate (Section E) | **SDG:** 13 — Climate Action  
-**Institution:** PES University | **Year:** 2025–26
-
+Live Demo: [https://firecast-prediction.streamlit.app/](https://firecast-prediction.streamlit.app/)
 ---
 
 ## Overview
