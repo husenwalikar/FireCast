@@ -1,6 +1,6 @@
 # 🔥 FireCast — Predicting Wildfire Severity Using Machine Learning
 
-Live Demo: [https://firecast-prediction.streamlit.app/](https://firecast-prediction.streamlit.app/)
+Live Demo: [https://firecast-prediction.streamlit.app](https://firecast-prediction.streamlit.app)
 ---
 
 ## Overview
