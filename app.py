@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 import plotly.express as px
 
-st.set_page_config(page_title="FireCast", page_icon="🔥", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="FireCast", page_icon="🔥", layout="wide", initial_sidebar_state="collapsed")
 
 st.markdown("""
 <style>
@@ -88,10 +88,6 @@ header { background: transparent !important; }
                  text-transform: uppercase; color: #64748b; margin-bottom: 4px; }
 .info-item .iv { font-size: 0.95rem; font-weight: 600; color: #e2e8f0; }
 
-/* ── Sidebar ── */
-section[data-testid="stSidebar"] { background: #0f1320 !important; border-right: 1px solid rgba(255,255,255,0.06) !important; }
-section[data-testid="stSidebar"] .stMarkdown p { color: #cbd5e1; }
-
 /* ── Button ── */
 .stButton > button[kind="primary"] {
     background: linear-gradient(135deg, #ea580c, #f97316); color: #fff; border: none;
@@ -107,23 +103,6 @@ div[data-testid="stMetricLabel"] { color: #64748b; font-size: 0.8rem; text-trans
 
 # ── Hero ──
 st.markdown('<div class="hero"><h1>🔥 Fire<span>Cast</span></h1><p>AI-Powered Wildfire Severity Prediction · 2.3M Records · 1992–2020</p></div>', unsafe_allow_html=True)
-
-# ── Sidebar ──
-with st.sidebar:
-    st.markdown("#### 🔥 FireCast")
-    st.caption("Wildfire Severity Predictor")
-    st.divider()
-    st.markdown("**Student:** Husensab Walikar")
-    st.markdown("**SRN:** PES1PG25CA281")
-    st.markdown("**Goal:** SDG 13 — Climate Action")
-    st.divider()
-    st.success("✅ Random Forest · 2.3M Records")
-    st.divider()
-    st.caption("Navigate")
-    st.markdown("- [🔥 Predict](#predict)")
-    st.markdown("- [📊 Data Insights](#insights)")
-    st.markdown("- [🤖 Model Performance](#models)")
-    st.markdown("- [📖 About](#about)")
 
 # Simple function to load local models step by step
 @st.cache_resource
